@@ -150,6 +150,7 @@ export default function HomeClient() {
   const [bookmarkPosts, setBookmarkPosts] = useState<{ owner: string; key: string; posts: HomePost[]; error: boolean } | null>(null);
   const bookmarkIds = bookmarkState?.owner === userId ? bookmarkState?.ids ?? [] : [];
   const bookmarkKey = JSON.stringify(bookmarkIds);
+  const [bookmarkRetry, setBookmarkRetry] = useState(0);
   useEffect(() => {
     if (!userId) return;
     const read = () => {
@@ -204,7 +205,7 @@ export default function HomeClient() {
     }
     void load();
     return () => { active = false; };
-  }, [userId, feedSort, bookmarkKey]);
+  }, [userId, feedSort, bookmarkKey, bookmarkRetry]);
   const storageSnapshot = useSyncExternalStore(
     subscribeToHomeStorage,
     () => readHomeStorage(userId),
@@ -401,6 +402,9 @@ export default function HomeClient() {
   const feedNames = isFollowing ? currentFollowing?.names : universeNames;
   const isSaved = feedSort === "saved";
   const currentBookmarks = bookmarkPosts?.owner === userId && bookmarkPosts?.key === bookmarkKey ? bookmarkPosts : null;
+  const unavailableBookmarkIds = currentBookmarks && !currentBookmarks.error
+    ? bookmarkIds.filter(id => !currentBookmarks.posts.some(post => String(post.id) === id))
+    : [];
   const ranked = isSaved ? currentBookmarks?.posts ?? [] : isFollowing ? currentFollowing?.posts ?? [] : feedSort === "all" ? posts : [...posts].sort((a, b) => {
     return b.likes + b.comments - (a.likes + a.comments) || b.createdAt - a.createdAt;
   });
@@ -531,11 +535,34 @@ export default function HomeClient() {
             </div>
           </div>
 
-          {isSaved && <p className={`px-4 pt-3 text-xs ${styles.muted}`}>이 브라우저에만 저장됩니다. 최대 100개.</p>}
+          {isSaved && userId && bookmarkState?.owner === userId && !bookmarkState.error && (
+            <div className="space-y-2 px-4 pt-3">
+              <p className={`text-xs ${styles.muted}`}>저장 {bookmarkIds.length}/100 · 이 브라우저에만 저장됩니다.</p>
+              {unavailableBookmarkIds.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gc-line)] p-3">
+                  <p className="text-sm">현재 볼 수 없는 저장 글 {unavailableBookmarkIds.length}개</p>
+                  <button type="button" className={secondaryAction} onClick={() => {
+                    try {
+                      const ids = bookmarkIds.filter(id => !unavailableBookmarkIds.includes(id));
+                      localStorage.setItem("dv_bookmarks:" + userId, JSON.stringify(ids));
+                      setBookmarkState({ owner: userId, ids, error: false });
+                    } catch {
+                      setBookmarkState({ owner: userId, ids: bookmarkIds, error: true });
+                    }
+                  }}>목록에서 제거</button>
+                </div>
+              )}
+            </div>
+          )}
           {isSaved && !userLoading && !userId ? (
             <div className={styles.panelMessage}><Link href="/login" className={textLink}>로그인하고 북마크 사용하기</Link></div>
-          ) : isSaved && (bookmarkState?.error || currentBookmarks?.error) ? (
+          ) : isSaved && bookmarkState?.owner === userId && bookmarkState?.error ? (
             <p role="alert" className={styles.panelMessage}>북마크를 불러오지 못했어요. 브라우저 저장 설정을 확인하고 새로고침해 주세요.</p>
+          ) : isSaved && currentBookmarks?.error ? (
+            <div className={styles.panelMessage}>
+              <p role="alert" className="mb-3">저장한 글을 불러오지 못했어요.</p>
+              <button type="button" className={secondaryAction} onClick={() => { setBookmarkPosts(null); setBookmarkRetry(n => n + 1); }}>다시 시도</button>
+            </div>
           ) : isSaved && (userLoading || !currentBookmarks || bookmarkState?.owner !== userId) ? (
             <p role="status" className={styles.panelMessage}>북마크를 불러오는 중…</p>
           ) : isSaved && ranked.length === 0 ? (
