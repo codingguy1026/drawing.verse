@@ -9,6 +9,7 @@ import {
 import VersePulse from "@/components/Home/VersePulse";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { supabase } from "@/lib/supabase/client";
+import { BOOKMARK_LIMIT, bookmarkClient, legacyBookmarks, listBookmarks, saveBookmark } from "@/lib/post-bookmarks";
 import styles from "./home.module.css";
 
 const feedTabs = [
@@ -151,30 +152,121 @@ export default function HomeClient() {
   const bookmarkIds = bookmarkState?.owner === userId ? bookmarkState?.ids ?? [] : [];
   const bookmarkKey = JSON.stringify(bookmarkIds);
   const [bookmarkRetry, setBookmarkRetry] = useState(0);
+  const [bookmarkBusy, setBookmarkBusy] = useState<string | null>(null);
+  const bookmarkOperation = useRef<string | null>(null);
+  const bookmarkRevision = useRef(0);
+  const [bookmarkNotice, setBookmarkNotice] = useState<{ owner: string; message: string } | null>(null);
+  const [legacy, setLegacy] = useState<{ owner: string; count: number; error: boolean } | null>(null);
+  const viewingBookmarks = feedSort === "saved";
+
   useEffect(() => {
     if (!userId) return;
-    const read = () => {
-      try {
-        const raw: unknown = JSON.parse(localStorage.getItem("dv_bookmarks:" + userId) ?? "[]");
-        setBookmarkState({ owner: userId, ids: Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string").slice(0, 100) : [], error: false });
-      } catch {
-        setBookmarkState({ owner: userId, ids: [], error: true });
-      }
-    };
-    read();
-    window.addEventListener("storage", read);
-    return () => window.removeEventListener("storage", read);
-  }, [userId]);
+    const owner = userId;
+    const key = "dv_bookmarks:" + owner;
+    let active = true;
+    let lastRequest = 0;
 
-  function toggleBookmark(id: string) {
-    if (!userId || bookmarkState?.owner !== userId || bookmarkState.error) return;
-    const ids = bookmarkIds.includes(id) ? bookmarkIds.filter(item => item !== id) : [id, ...bookmarkIds];
-    if (ids.length > 100) return;
+    function readLegacy() {
+      try {
+        setLegacy({ owner, count: legacyBookmarks(key).length, error: false });
+      } catch {
+        setLegacy({ owner, count: 0, error: true });
+      }
+    }
+
+    async function load() {
+      const request = ++lastRequest;
+      const revision = bookmarkRevision.current;
+      const isCurrent = () => active && request === lastRequest &&
+        bookmarkRevision.current === revision && bookmarkOperation.current !== owner;
+      try {
+        const client = await bookmarkClient(owner);
+        const ids = await listBookmarks(client, owner);
+        if (isCurrent()) {
+          setBookmarkState({ owner, ids, error: false });
+        }
+      } catch {
+        if (isCurrent()) {
+          setBookmarkState({ owner, ids: [], error: true });
+        }
+      }
+    }
+
+    readLegacy();
+    void load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", readLegacy);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", readLegacy);
+    };
+  }, [userId, viewingBookmarks, bookmarkRetry]);
+
+  async function changeBookmarks(action: "save" | "delete" | "import", ids: string[] = []) {
+    if (!userId || bookmarkOperation.current || bookmarkState?.owner !== userId || bookmarkState.error) return;
+    const owner = userId;
+    bookmarkOperation.current = owner;
+    bookmarkRevision.current += 1;
+    setBookmarkBusy(owner);
+    setBookmarkNotice(null);
     try {
-      localStorage.setItem("dv_bookmarks:" + userId, JSON.stringify(ids));
-      setBookmarkState({ owner: userId, ids, error: false });
+      const client = await bookmarkClient(owner);
+      if (action === "save") {
+        if (bookmarkIds.length < BOOKMARK_LIMIT) await saveBookmark(client, ids[0]);
+      } else if (action === "delete") {
+        for (let offset = 0; offset < ids.length; offset += 100) {
+          const { error } = await client.from("post_bookmarks").delete()
+            .eq("user_id", owner).in("post_id", ids.slice(offset, offset + 100));
+          if (error) throw error;
+        }
+      } else {
+        const key = "dv_bookmarks:" + owner;
+        const pending = legacyBookmarks(key);
+        const serverIds = new Set(await listBookmarks(client, owner));
+        const copied = new Set(pending.filter(id => serverIds.has(id)));
+        const available = Math.max(0, BOOKMARK_LIMIT - serverIds.size);
+        const candidates = pending.filter(id => !copied.has(id));
+        try {
+          const visible = new Set<string>();
+          for (let offset = 0; available && offset < candidates.length; offset += 100) {
+            const { data, error } = await client.from("posts").select("id::text")
+              .in("id", candidates.slice(offset, offset + 100));
+            if (error) throw error;
+            for (const post of data) visible.add(post.id);
+            if (visible.size >= available) break;
+          }
+          for (const id of candidates.filter(id => visible.has(id)).slice(0, available).reverse()) {
+            try {
+              await saveBookmark(client, id);
+              copied.add(id);
+            } catch (error) {
+              const code = (error as { code?: string })?.code;
+              if (code !== "42501" && code !== "23503") throw error;
+            }
+          }
+        } finally {
+          // Re-read before cleanup so another tab's new local bookmarks are retained.
+          if (copied.size) {
+            const current: unknown[] = JSON.parse(localStorage.getItem(key) ?? "[]");
+            const remaining = current.filter(id => typeof id !== "string" || !copied.has(id));
+            localStorage.setItem(key, JSON.stringify(remaining));
+          }
+        }
+        if (copied.size < pending.length) {
+          setBookmarkNotice({ owner, message: "옮기지 못한 북마크는 이 브라우저에 남겨뒀어요. 글을 다시 볼 수 있거나 보관함에 자리가 생기면 다시 시도해 주세요." });
+        }
+      }
+      const updated = await listBookmarks(client, owner);
+      setBookmarkState({ owner, ids: updated, error: false });
     } catch {
-      setBookmarkState({ owner: userId, ids: bookmarkIds, error: true });
+      setBookmarkNotice({ owner, message: action === "import"
+        ? "북마크 가져오기를 마치지 못했어요. 다시 시도해 주세요."
+        : "북마크 변경을 확인하지 못했어요. 목록을 다시 불러온 뒤 확인해 주세요." });
+    } finally {
+      bookmarkOperation.current = null;
+      setBookmarkBusy(null);
+      setBookmarkRetry(n => n + 1);
     }
   }
 
@@ -188,12 +280,17 @@ export default function HomeClient() {
           if (active) setBookmarkPosts({ owner: userId!, key: bookmarkKey, posts: [], error: false });
           return;
         }
-        const { data, error } = await supabase.from("posts").select("*").in("id", ids);
-        if (error) throw error;
-        const rows: HomePost[] = (data ?? []).filter(post => post.universe_slug).map(post => ({
-          id: post.id, title: post.title || "제목 없는 글",
+        const client = await bookmarkClient(userId!);
+        const data = [];
+        for (let offset = 0; offset < ids.length; offset += 100) {
+          const response = await client.from("posts").select("*,bookmark_id:id::text").in("id", ids.slice(offset, offset + 100));
+          if (response.error) throw response.error;
+          data.push(...response.data);
+        }
+        const rows: HomePost[] = data.filter(post => post.universe_slug).map(post => ({
+          id: post.bookmark_id, title: post.title || "제목 없는 글",
           excerpt: typeof post.content === "string" ? post.content.trim().slice(0, 280) : "",
-          href: "/universe/" + encodeURIComponent(post.universe_slug) + "/" + encodeURIComponent(post.public_id || post.id),
+          href: "/universe/" + encodeURIComponent(post.universe_slug) + "/" + encodeURIComponent(post.public_id || post.bookmark_id),
           author: post.author || "알 수 없는 작성자", universe: post.universe_slug,
           createdAt: Date.parse(post.created_at) || 0, likes: post.like_count ?? post.likes_count ?? 0,
           comments: post.comment_count ?? post.comments_count ?? 0,
@@ -227,7 +324,7 @@ export default function HomeClient() {
       const version = ++request;
       try {
         const [postsResult, universesResult, galleryResult] = await Promise.all([
-          supabase.from("posts").select("*", { count: "exact" })
+          supabase.from("posts").select("*,bookmark_id:id::text", { count: "exact" })
             .not("universe_slug", "is", null)
             .order("created_at", { ascending: false })
             .limit(10),
@@ -246,10 +343,10 @@ export default function HomeClient() {
         setErrors({ posts: Boolean(postsResult.error), universes: Boolean(universesResult.error) });
         const postRows = (postsResult.data ?? []).filter((post) => post.universe_slug);
         setPosts(postRows.map((post) => ({
-          id: post.id,
+          id: post.bookmark_id,
           title: post.title || "제목 없는 글",
           excerpt: typeof post.content === "string" ? post.content.trim().slice(0, 280).replace(/\s+/g, " ") : "",
-          href: `/universe/${encodeURIComponent(post.universe_slug)}/${encodeURIComponent(post.public_id || post.id)}`,
+          href: `/universe/${encodeURIComponent(post.universe_slug)}/${encodeURIComponent(post.public_id || post.bookmark_id)}`,
           author: post.author || "알 수 없는 작성자",
           universe: post.universe_slug,
           createdAt: Date.parse(post.created_at) || 0,
@@ -325,16 +422,16 @@ export default function HomeClient() {
         const names = new Map<string, string>((allowed.data ?? []).map(row => [row.slug, row.name]));
         const visibleSlugs = [...names.keys()];
         const result = visibleSlugs.length
-          ? await supabase.from("posts").select("*").in("universe_slug", visibleSlugs)
+          ? await supabase.from("posts").select("*,bookmark_id:id::text").in("universe_slug", visibleSlugs)
             .order("created_at", { ascending: false }).limit(10)
           : { data: [], error: null };
         if (result.error) throw result.error;
         const postRows = (result.data ?? []).filter(post => post.universe_slug);
           const followingPosts: HomePost[] = postRows.map((post) => ({
-          id: post.id,
+          id: post.bookmark_id,
           title: post.title || "제목 없는 글",
           excerpt: typeof post.content === "string" ? post.content.trim().slice(0, 280).replace(/\s+/g, " ") : "",
-          href: `/universe/${encodeURIComponent(post.universe_slug)}/${encodeURIComponent(post.public_id || post.id)}`,
+          href: `/universe/${encodeURIComponent(post.universe_slug)}/${encodeURIComponent(post.public_id || post.bookmark_id)}`,
           author: post.author || "알 수 없는 작성자",
           universe: post.universe_slug,
           createdAt: Date.parse(post.created_at) || 0,
@@ -535,21 +632,26 @@ export default function HomeClient() {
             </div>
           </div>
 
+          {userId && bookmarkNotice?.owner === userId && (
+            <p role="alert" className={styles.panelMessage}>{bookmarkNotice.message}</p>
+          )}
           {isSaved && userId && bookmarkState?.owner === userId && !bookmarkState.error && (
             <div className="space-y-2 px-4 pt-3">
-              <p className={`text-xs ${styles.muted}`}>저장 {bookmarkIds.length}/100 · 이 브라우저에만 저장됩니다.</p>
+              <p className={`text-xs ${styles.muted}`}>저장 {bookmarkIds.length}/{BOOKMARK_LIMIT} · 계정에 저장됩니다.</p>
+              {legacy?.owner === userId && legacy.error && (
+                <p role="alert" className="text-sm">이 브라우저의 기존 북마크를 읽지 못했어요.</p>
+              )}
+              {legacy?.owner === userId && legacy.count > 0 && (
+                <button type="button" className={secondaryAction} disabled={!!bookmarkBusy}
+                  onClick={() => void changeBookmarks("import")}>
+                  이 브라우저의 북마크 {legacy.count}개 가져오기
+                </button>
+              )}
               {unavailableBookmarkIds.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gc-line)] p-3">
                   <p className="text-sm">현재 볼 수 없는 저장 글 {unavailableBookmarkIds.length}개</p>
-                  <button type="button" className={secondaryAction} onClick={() => {
-                    try {
-                      const ids = bookmarkIds.filter(id => !unavailableBookmarkIds.includes(id));
-                      localStorage.setItem("dv_bookmarks:" + userId, JSON.stringify(ids));
-                      setBookmarkState({ owner: userId, ids, error: false });
-                    } catch {
-                      setBookmarkState({ owner: userId, ids: bookmarkIds, error: true });
-                    }
-                  }}>목록에서 제거</button>
+                  <button type="button" className={secondaryAction} disabled={!!bookmarkBusy}
+                    onClick={() => void changeBookmarks("delete", unavailableBookmarkIds)}>목록에서 제거</button>
                 </div>
               )}
             </div>
@@ -557,7 +659,10 @@ export default function HomeClient() {
           {isSaved && !userLoading && !userId ? (
             <div className={styles.panelMessage}><Link href="/login" className={textLink}>로그인하고 북마크 사용하기</Link></div>
           ) : isSaved && bookmarkState?.owner === userId && bookmarkState?.error ? (
-            <p role="alert" className={styles.panelMessage}>북마크를 불러오지 못했어요. 브라우저 저장 설정을 확인하고 새로고침해 주세요.</p>
+            <div className={styles.panelMessage}>
+              <p role="alert" className="mb-3">북마크를 불러오지 못했어요.</p>
+              <button type="button" className={secondaryAction} onClick={() => setBookmarkRetry(n => n + 1)}>다시 시도</button>
+            </div>
           ) : isSaved && currentBookmarks?.error ? (
             <div className={styles.panelMessage}>
               <p role="alert" className="mb-3">저장한 글을 불러오지 못했어요.</p>
@@ -605,7 +710,7 @@ export default function HomeClient() {
                     </span>
                     <ArrowUpRight size={16} className={styles.feedArrow} aria-hidden="true" />
                   </Link>
-                  {userId && <div className="flex justify-end px-4 pb-2"><button type="button" disabled={bookmarkState?.owner !== userId || bookmarkState?.error || (!bookmarkIds.includes(String(post.id)) && bookmarkIds.length >= 100)} aria-pressed={bookmarkIds.includes(String(post.id))} className={`${textLink} disabled:opacity-50`} onClick={() => toggleBookmark(String(post.id))}><Bookmark size={16} fill={bookmarkIds.includes(String(post.id)) ? "currentColor" : "none"} aria-hidden="true" />{bookmarkIds.includes(String(post.id)) ? "저장 취소" : "저장"}</button></div>}
+                  {userId && <div className="flex justify-end px-4 pb-2"><button type="button" disabled={!!bookmarkBusy || bookmarkState?.owner !== userId || bookmarkState?.error || (!bookmarkIds.includes(String(post.id)) && bookmarkIds.length >= BOOKMARK_LIMIT)} aria-pressed={bookmarkIds.includes(String(post.id))} className={`${textLink} disabled:opacity-50`} onClick={() => void changeBookmarks(bookmarkIds.includes(String(post.id)) ? "delete" : "save", [String(post.id)])}><Bookmark size={16} fill={bookmarkIds.includes(String(post.id)) ? "currentColor" : "none"} aria-hidden="true" />{bookmarkIds.includes(String(post.id)) ? "저장 취소" : "저장"}</button></div>}
                 </li>
               ))}
             </ul>

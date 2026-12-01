@@ -21,7 +21,8 @@ export default function RecentUniverseCards({ popular = false }: { popular?: boo
         .is("parent_slug", null)
         .order(popular ? "subscriber_count" : "created_at", { ascending: false, nullsFirst: false })
         .order("id", { ascending: true })
-        .limit(3);
+        .limit(3)
+        .overrideTypes<RecentUniverse[], { merge: false }>();
       if (!active) return;
       if (error) {
         setStatus("error");
