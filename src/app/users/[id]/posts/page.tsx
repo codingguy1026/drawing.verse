@@ -30,33 +30,50 @@ export default function UserPostsPage() {
   const [profile, setProfile] = React.useState<ProfileRow | null>(null);
   const [posts, setPosts] = React.useState<PostRow[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
+  const [loadedFor, setLoadedFor] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
 
     async function load() {
-      const [{ data: profileData }, { data: postData }] = await Promise.all([
-        supabase.from("profiles").select("display_name,nickname").eq("id", userId).maybeSingle<ProfileRow>(),
-        supabase
-          .from("posts")
-          .select("id,public_id,title,content,universe_slug,created_at,like_count,comment_count")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false }),
-      ]);
+      setLoading(true);
+      setError(false);
+      setProfile(null);
+      setPosts([]);
+      try {
+        const [{ data: profileData }, { data: postData, error: postError }] = await Promise.all([
+          supabase.from("profiles").select("display_name,nickname").eq("id", userId).maybeSingle<ProfileRow>(),
+          supabase
+            .from("posts")
+            .select("id,public_id,title,content,universe_slug,created_at,like_count,comment_count")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false }),
+        ]);
 
-      if (ignore) return;
-      setProfile(profileData ?? null);
-      setPosts((postData as PostRow[] | null) ?? []);
-      setLoading(false);
+        if (ignore) return;
+        if (postError) throw postError;
+        setProfile(profileData ?? null);
+        setPosts((postData as PostRow[] | null) ?? []);
+      } catch {
+        if (!ignore) setError(true);
+      } finally {
+        if (!ignore) {
+          setLoadedFor(userId);
+          setLoading(false);
+        }
+      }
     }
 
     load();
     return () => {
       ignore = true;
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
-  const name = profile?.display_name?.trim() || profile?.nickname?.trim() || "사용자";
+  const pending = loading || loadedFor !== userId;
+  const name = pending ? "사용자" : profile?.display_name?.trim() || profile?.nickname?.trim() || "사용자";
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-950 dark:bg-[#03050a] dark:text-white sm:px-6">
@@ -71,8 +88,13 @@ export default function UserPostsPage() {
           <h1 className="mt-1 text-3xl font-black">게시글</h1>
         </header>
 
-        {loading ? (
-          <div className="mt-6 h-52 animate-pulse rounded-xl bg-slate-200 dark:bg-white/10" />
+        {pending ? (
+          <div role="status" aria-label="게시글 불러오는 중" className="mt-6 h-52 animate-pulse rounded-xl bg-slate-200 dark:bg-white/10" />
+        ) : error ? (
+          <div className="mt-6 rounded-xl border border-slate-200 p-6 text-center dark:border-white/10">
+            <p role="alert" className="text-sm text-slate-600 dark:text-slate-300">게시글을 불러오지 못했어요.</p>
+            <button type="button" onClick={() => { setLoading(true); setAttempt(value => value + 1); }} className="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-white/20">다시 시도</button>
+          </div>
         ) : posts.length === 0 ? (
           <p className="py-12 text-center text-sm text-slate-500">아직 작성한 게시글이 없어요.</p>
         ) : (
