@@ -32,6 +32,9 @@ type PostRow = {
   comment_count?: number | null;
 };
 
+type CommentRow = { id: number; post_id: number; content: string; created_at: string };
+type ActivityComment = CommentRow & { post: { title: string; universe_slug: string | null } | null };
+
 type Stats = {
   postCount: number;
   commentCount: number;
@@ -72,6 +75,10 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
 
   const [subs, setSubs] = useState<Universe[]>([]);
   const [posts, setPosts] = useState<PostRow[]>([]);
+  const [comments, setComments] = useState<ActivityComment[]>([]);
+  const [commentError, setCommentError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [loadedOwner, setLoadedOwner] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   // 탭 URL 동기화(새로고침/공유-friendly)
@@ -124,6 +131,24 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       return result.data as PostRow[];
     }
 
+    async function fetchComments(userId: string): Promise<ActivityComment[]> {
+      const result = await supabase.from("comments")
+        .select("id,post_id,content,created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(10);
+      if (result.error) throw result.error;
+      const rows = (result.data ?? []) as CommentRow[];
+      if (!rows.length) return [];
+      const parents = await supabase.from("posts")
+        .select("id,title,universe_slug")
+        .in("id", [...new Set(rows.map(row => row.post_id))]);
+      if (parents.error) throw parents.error;
+      const byId = new Map((parents.data ?? []).map(post => [post.id, post]));
+      return rows.map(row => ({ ...row, post: byId.get(row.post_id) ?? null }));
+    }
+
     async function safeFetchSubs(userId: string) {
       const subscriptionResult = await supabase
         .from("universe_subscriptions")
@@ -160,6 +185,9 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       if (ignore) return;
       const request = ++generation;
       setLoading(true);
+      setLoadedOwner(null);
+      setComments([]);
+      setCommentError(false);
       setNote(null);
 
       const { data } = await supabase.auth.getUser();
@@ -169,6 +197,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       if (!user || user.id !== ownerId) {
         setAuthEmail(null);
         setPosts([]);
+        setComments([]);
         setSubs([]);
         setStats({ postCount: 0, commentCount: 0, likeReceived: 0, subCount: 0 });
         router.replace("/login");
@@ -203,10 +232,20 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
 
       // posts list
       const myPosts = await safeFetchPosts(userId);
+      let myComments: ActivityComment[] = [];
+      let failedComments = false;
+      try {
+        myComments = await fetchComments(userId);
+      } catch {
+        failedComments = true;
+      }
 
       if (!ignore && request === generation) {
         setSubs(subsList);
         setPosts(myPosts);
+        setComments(myComments);
+        setCommentError(failedComments);
+        setLoadedOwner(userId);
 
         setStats({
           postCount,
@@ -227,7 +266,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       ignore = true;
       sub.subscription.unsubscribe();
     };
-  }, [router, ownerId]);
+  }, [router, ownerId, retry]);
 
   const score = stats.postCount * 10 + stats.commentCount * 3 + stats.likeReceived * 1;
   const lvl = levelMeta(score);
@@ -286,7 +325,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
         ) : null}
 
         <div className="mt-4">
-          {loading ? (
+          {loading || loadedOwner !== ownerId ? (
             <div className="space-y-3">
               <SkeletonRow />
               <SkeletonRow />
@@ -324,7 +363,31 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
               )}
             </div>
           ) : tab === "comments" ? (
-            <EmptyCard text="댓글 리스트는 comments 테이블 붙이면 바로 보여줄 수 있어요 🙂 (지금은 카운트만)" />
+            <div className="space-y-2">
+              {commentError ? (
+                <div role="alert" className="dv-me-empty rounded-xl border px-4 py-6 text-center text-sm">
+                  <p>댓글을 불러오지 못했어요.</p>
+                  <button type="button" className="mt-3 underline" onClick={() => setRetry(value => value + 1)}>다시 시도</button>
+                </div>
+              ) : comments.length === 0 ? (
+                <EmptyCard text="아직 작성한 댓글이 없어요." />
+              ) : (
+                <>
+                  <p className="text-xs text-slate-400">최근 작성한 댓글 최대 10개</p>
+                  {comments.map(comment => (
+                    <article key={comment.id} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                      {comment.post?.universe_slug ? (
+                        <Link className="text-sm font-semibold hover:underline" href={`/universe/${encodeURIComponent(comment.post.universe_slug)}/${comment.post_id}`}>{comment.post.title}</Link>
+                      ) : (
+                        <p className="text-sm font-semibold">{comment.post?.title ?? "원문을 볼 수 없는 게시글"}</p>
+                      )}
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm">{comment.content}</p>
+                      <time className="mt-2 block text-xs text-slate-400" dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleDateString("ko-KR")}</time>
+                    </article>
+                  ))}
+                </>
+              )}
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {subs.length === 0 ? (
