@@ -78,8 +78,20 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
   const [comments, setComments] = useState<ActivityComment[]>([]);
   const [commentError, setCommentError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [pageSizes, setPageSizes] = useState({ owner: ownerId, posts: 10, comments: 10 });
+  const postLimit = pageSizes.owner === ownerId ? pageSizes.posts : 10;
+  const commentLimit = pageSizes.owner === ownerId ? pageSizes.comments : 10;
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [hasMoreComments, setHasMoreComments] = useState(false);
+  const [postError, setPostError] = useState(false);
+
+  function showMore(kind: "posts" | "comments") {
+    setPageSizes(previous => {
+      const current = previous.owner === ownerId ? previous : { owner: ownerId, posts: 10, comments: 10 };
+      return { ...current, [kind]: current[kind] + 10 };
+    });
+  }
   const [loadedOwner, setLoadedOwner] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
 
   // 탭 URL 동기화(새로고침/공유-friendly)
   useEffect(() => {
@@ -121,12 +133,10 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
         .select("id,title,universe_slug,created_at,like_count,comment_count")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .order("id", { ascending: false })
+        .limit(postLimit + 1);
 
-      if (result.error || !result.data) {
-        setNote("내 게시글을 불러오지 못했어요.");
-        return [];
-      }
+      if (result.error || !result.data) throw result.error ?? new Error("Missing posts");
 
       return result.data as PostRow[];
     }
@@ -137,7 +147,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(10);
+        .limit(commentLimit + 1);
       if (result.error) throw result.error;
       const rows = (result.data ?? []) as CommentRow[];
       if (!rows.length) return [];
@@ -188,7 +198,9 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       setLoadedOwner(null);
       setComments([]);
       setCommentError(false);
-      setNote(null);
+      setPostError(false);
+      setHasMorePosts(false);
+      setHasMoreComments(false);
 
       const { data } = await supabase.auth.getUser();
       if (ignore || request !== generation) return;
@@ -231,7 +243,13 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       const subsList = await safeFetchSubs(userId);
 
       // posts list
-      const myPosts = await safeFetchPosts(userId);
+      let myPosts: PostRow[] = [];
+      let failedPosts = false;
+      try {
+        myPosts = await safeFetchPosts(userId);
+      } catch {
+        failedPosts = true;
+      }
       let myComments: ActivityComment[] = [];
       let failedComments = false;
       try {
@@ -242,8 +260,11 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
 
       if (!ignore && request === generation) {
         setSubs(subsList);
-        setPosts(myPosts);
-        setComments(myComments);
+        setPosts(myPosts.slice(0, postLimit));
+        setComments(myComments.slice(0, commentLimit));
+        setHasMorePosts(myPosts.length > postLimit);
+        setHasMoreComments(myComments.length > commentLimit);
+        setPostError(failedPosts);
         setCommentError(failedComments);
         setLoadedOwner(userId);
 
@@ -266,7 +287,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       ignore = true;
       sub.subscription.unsubscribe();
     };
-  }, [router, ownerId, retry]);
+  }, [router, ownerId, retry, postLimit, commentLimit]);
 
   const score = stats.postCount * 10 + stats.commentCount * 3 + stats.likeReceived * 1;
   const lvl = levelMeta(score);
@@ -318,12 +339,6 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
           </div>
         </div>
 
-        {note ? (
-          <div className="mt-3 rounded-2xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
-            {note}
-          </div>
-        ) : null}
-
         <div className="mt-4">
           {loading || loadedOwner !== ownerId ? (
             <div className="space-y-3">
@@ -333,7 +348,12 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
             </div>
           ) : tab === "posts" ? (
             <div className="space-y-2">
-              {posts.length === 0 ? (
+              {postError ? (
+                <div role="alert" className="dv-me-empty rounded-xl border px-4 py-6 text-center text-sm">
+                  <p>게시글을 불러오지 못했어요.</p>
+                  <button type="button" className="mt-3 underline" onClick={() => setRetry(value => value + 1)}>다시 시도</button>
+                </div>
+              ) : posts.length === 0 ? (
                 <EmptyCard text="아직 작성한 글이 없어요. 첫 작품 올리러 가자 😼✨" />
               ) : (
                 posts.map((p) => (
@@ -361,6 +381,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
                   </div>
                 ))
               )}
+              {hasMorePosts && !postError && <MoreButton onClick={() => showMore("posts")} />}
             </div>
           ) : tab === "comments" ? (
             <div className="space-y-2">
@@ -373,7 +394,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
                 <EmptyCard text="아직 작성한 댓글이 없어요." />
               ) : (
                 <>
-                  <p className="text-xs text-slate-400">최근 작성한 댓글 최대 10개</p>
+                  <p className="text-xs text-slate-400">최근 작성한 댓글 {comments.length}개</p>
                   {comments.map(comment => (
                     <article key={comment.id} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                       {comment.post?.universe_slug ? (
@@ -385,6 +406,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
                       <time className="mt-2 block text-xs text-slate-400" dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleDateString("ko-KR")}</time>
                     </article>
                   ))}
+                  {hasMoreComments && <MoreButton onClick={() => showMore("comments")} />}
                 </>
               )}
             </div>
@@ -430,6 +452,10 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
       </section>
     </div>
   );
+}
+
+function MoreButton({ onClick }: { onClick: () => void }) {
+  return <button type="button" className="w-full rounded-xl border border-white/10 px-4 py-3 text-sm hover:bg-white/10" onClick={onClick}>10개 더 보기</button>;
 }
 
 function TabButton({
