@@ -64,6 +64,10 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
 
   const [tab, setTab] = useState<"posts" | "comments" | "subs">(initialTab);
 
+  const [search, setSearch] = useState({ owner: ownerId, posts: "", comments: "" });
+  const currentSearch = search.owner === ownerId ? search : { owner: ownerId, posts: "", comments: "" };
+  const query = tab === "subs" ? "" : currentSearch[tab];
+  const normalizedQuery = query.trim().toLocaleLowerCase();
   const [loading, setLoading] = useState(true);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats>({
@@ -289,6 +293,8 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
     };
   }, [router, ownerId, retry, postLimit, commentLimit]);
 
+  const visiblePosts = posts.filter(post => post.title.toLocaleLowerCase().includes(normalizedQuery));
+  const visibleComments = comments.filter(comment => comment.content.toLocaleLowerCase().includes(normalizedQuery));
   const score = stats.postCount * 10 + stats.commentCount * 3 + stats.likeReceived * 1;
   const lvl = levelMeta(score);
   const next = nextThreshold(score);
@@ -339,6 +345,24 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
           </div>
         </div>
 
+        {tab !== "subs" && (
+          <div className="mt-4 space-y-1">
+            <label htmlFor="activity-search" className="block text-sm font-medium">
+              {tab === "posts" ? "게시글 제목 검색" : "댓글 내용 검색"}
+            </label>
+            <input id="activity-search" type="search" value={query}
+              onChange={event => {
+                const value = event.target.value;
+                setSearch(previous => ({
+                  ...(previous.owner === ownerId ? previous : { owner: ownerId, posts: "", comments: "" }),
+                  [tab]: value,
+                }));
+              }}
+              placeholder="불러온 목록에서 검색"
+              className="w-full rounded-xl border bg-transparent px-3 py-2 text-sm" />
+            <p className="text-xs text-slate-500">현재 불러온 목록만 검색합니다. 더 보기로 검색 범위를 넓힐 수 있어요.</p>
+          </div>
+        )}
         <div className="mt-4">
           {loading || loadedOwner !== ownerId ? (
             <div className="space-y-3">
@@ -356,7 +380,7 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
               ) : posts.length === 0 ? (
                 <EmptyCard text="아직 작성한 글이 없어요. 첫 작품 올리러 가자 😼✨" />
               ) : (
-                posts.map((p) => (
+                visiblePosts.length === 0 ? <EmptyCard text="불러온 게시글 중 검색 결과가 없어요." /> : visiblePosts.map((p) => (
                   <div
                     key={p.id}
                     className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3 hover:bg-white/10 transition"
@@ -394,8 +418,9 @@ export default function ActivityClient({ ownerId, initialTab }: { ownerId: strin
                 <EmptyCard text="아직 작성한 댓글이 없어요." />
               ) : (
                 <>
-                  <p className="text-xs text-slate-400">최근 작성한 댓글 {comments.length}개</p>
-                  {comments.map(comment => (
+                  <p className="text-xs text-slate-400">{normalizedQuery ? "검색 결과" : "최근 작성한 댓글"} {visibleComments.length}개</p>
+                  {visibleComments.length === 0 && <EmptyCard text="불러온 댓글 중 검색 결과가 없어요." />}
+                  {visibleComments.map(comment => (
                     <article key={comment.id} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                       {comment.post?.universe_slug ? (
                         <Link className="text-sm font-semibold hover:underline" href={`/universe/${encodeURIComponent(comment.post.universe_slug)}/${comment.post_id}`}>{comment.post.title}</Link>
