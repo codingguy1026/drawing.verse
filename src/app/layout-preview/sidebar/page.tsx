@@ -29,7 +29,7 @@ const actions = [
   { label: "유니버스 만들기", href: "/universe/create", icon: Plus },
 ] as const;
 
-const items = [...groups.flatMap(group => [...group.items]), ...actions];
+const items = [...groups[0].items, ...groups[1].items, ...groups[2].items, ...actions];
 const row = "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium outline-offset-2 hover:bg-[var(--gc-panel-muted)] focus-visible:outline-2 focus-visible:outline-[var(--gc-accent)]";
 
 export default function SidebarPreviewPage() {
