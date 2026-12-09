@@ -34,6 +34,7 @@ const row = "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-
 
 export default function SidebarPreviewPage() {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [selected, setSelected] = useState<string>("/");
   const [hiddenGroups, setHiddenGroups] = useState<string[]>([]);
   const current = items.find(item => item.href === selected) ?? items[0];
@@ -49,43 +50,47 @@ export default function SidebarPreviewPage() {
       <header className="mb-5">
         <p className="text-xs font-semibold text-[var(--gc-muted)]">DRAWING VERSE / LAYOUT LAB</p>
         <h1 className="mt-1 text-2xl font-bold">새 사이드바 실험실</h1>
-        <p className="mt-2 text-sm text-[var(--gc-muted)]">메뉴 선택, 그룹 접기, 아이콘 모드를 체험하세요. 실제 공통 사이드바는 바뀌지 않습니다.</p>
+        <p className="mt-2 text-sm text-[var(--gc-muted)]">메뉴 선택, 모바일 메뉴 접기, 그룹 접기, 아이콘 모드를 체험하세요. 실제 공통 사이드바는 바뀌지 않습니다.</p>
       </header>
 
       <div className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-[var(--gc-line)] bg-[var(--gc-panel)] sm:flex-row">
         <aside aria-label="새 사이드바 미리보기" className={`flex min-w-0 shrink-0 flex-col border-b border-[var(--gc-line)] p-2 sm:border-b-0 sm:border-r ${collapsed ? "sm:w-[68px]" : "sm:w-56"}`}>
           <div className="flex min-h-12 items-center justify-between gap-2 px-2">
-            {!collapsed && <span className="truncate text-sm font-bold">Verse Navigator</span>}
-            <button type="button" aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--gc-panel-muted)]">
+            <button type="button" aria-expanded={mobileOpen} aria-controls="preview-mobile-menu" onClick={() => setMobileOpen(open => !open)} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold sm:hidden">
+              <span>메뉴 · {current.label}</span><ChevronDown size={18} className={mobileOpen ? "rotate-180" : ""} aria-hidden="true" />
+            </button>
+            {!collapsed && <span className="hidden truncate text-sm font-bold sm:block">Verse Navigator</span>}
+            <button type="button" aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} className="hidden size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--gc-panel-muted)] sm:grid">
               {collapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-1 border-b border-[var(--gc-line)] pb-3 sm:grid-cols-1">
+          <div id="preview-mobile-menu" className={`${mobileOpen ? "flex" : "hidden"} min-w-0 flex-1 flex-col sm:flex`}>
+          <div className="grid grid-cols-1 gap-1 border-b border-[var(--gc-line)] pb-3 sm:grid-cols-1">
             {actions.map(({ label, href, icon: Icon }) => (
-              <button key={href} type="button" title={collapsed ? label : undefined} aria-label={label} aria-pressed={selected === href} onClick={() => setSelected(href)} className={`${row} ${collapsed ? "justify-center" : ""} ${selected === href ? "bg-[var(--gc-accent-soft)]" : "border border-[var(--gc-line)]"}`}>
+              <button key={href} type="button" title={collapsed ? label : undefined} aria-label={label} aria-pressed={selected === href} onClick={() => { setSelected(href); setMobileOpen(false); }} className={`${row} ${collapsed ? "sm:justify-center" : ""} ${selected === href ? "bg-[var(--gc-accent-soft)]" : "border border-[var(--gc-line)]"}`}>
                 <Icon size={18} className="shrink-0" aria-hidden="true" />
-                {!collapsed && <span>{label}</span>}
+                <span className={collapsed ? "sm:hidden" : ""}>{label}</span>
               </button>
             ))}
           </div>
 
           <nav aria-label="미리보기 메뉴" className="flex-1 space-y-3 py-3">
             {groups.map((group, index) => {
-              const open = collapsed || !hiddenGroups.includes(group.title);
+              const open = !hiddenGroups.includes(group.title);
               return (
                 <div key={group.title}>
-                  {!collapsed && (
-                    <button type="button" aria-expanded={open} aria-controls={`preview-group-${index}`} onClick={() => toggleGroup(group.title)} className="flex min-h-9 w-full items-center justify-between px-3 text-xs font-semibold text-[var(--gc-muted)]">
+                  {(
+                    <button type="button" aria-expanded={open} aria-controls={`preview-group-${index}`} onClick={() => toggleGroup(group.title)} className={`flex min-h-11 w-full items-center justify-between px-3 text-xs font-semibold text-[var(--gc-muted)] ${collapsed ? "sm:hidden" : ""}`}>
                       {group.title}<ChevronDown size={14} className={open ? "" : "-rotate-90"} aria-hidden="true" />
                     </button>
                   )}
-                  <div id={`preview-group-${index}`} hidden={!open}>
-                    <div className={`grid gap-1 ${collapsed ? "grid-cols-4 sm:grid-cols-1" : "grid-cols-2 sm:grid-cols-1"}`}>
+                  <div id={`preview-group-${index}`} className={`${open ? "block" : "hidden"} ${collapsed ? "sm:block" : ""}`}>
+                    <div className={`grid gap-1 ${"grid-cols-1"}`}>
                       {group.items.map(({ label, href, icon: Icon }) => (
-                        <button key={href} type="button" aria-label={label} title={collapsed ? label : undefined} aria-pressed={selected === href} onClick={() => setSelected(href)} className={`${row} ${collapsed ? "justify-center" : ""} ${selected === href ? "bg-[var(--gc-accent-soft)] font-semibold text-[var(--gc-ink)]" : "text-[var(--gc-muted)]"}`}>
+                        <button key={href} type="button" aria-label={label} title={collapsed ? label : undefined} aria-pressed={selected === href} onClick={() => { setSelected(href); setMobileOpen(false); }} className={`${row} ${collapsed ? "sm:justify-center" : ""} ${selected === href ? "bg-[var(--gc-accent-soft)] font-semibold text-[var(--gc-ink)]" : "text-[var(--gc-muted)]"}`}>
                           <Icon size={18} className="shrink-0" aria-hidden="true" />
-                          {!collapsed && <span className="truncate">{label}</span>}
+                          <span className={`truncate ${collapsed ? "sm:hidden" : ""}`}>{label}</span>
                         </button>
                       ))}
                     </div>
@@ -95,6 +100,7 @@ export default function SidebarPreviewPage() {
             })}
           </nav>
           {!collapsed && <p className="border-t border-[var(--gc-line)] px-3 py-3 text-xs text-[var(--gc-muted)]">계정 및 테마는 기존 공통 UI에서 관리합니다.</p>}
+          </div>
         </aside>
 
         <section aria-label="선택한 메뉴" className="min-w-0 flex-1 p-4 sm:p-6">
