@@ -120,7 +120,7 @@
 [data-reboot-auth] .dv-auth-stars,
 [data-reboot-auth] .dv-auth-orbit,
 [data-reboot-auth] .dv-auth-world-bottom { display: none; }
-[data-reboot-auth] .dv-auth-world-center { padding: 0; }
+[data-reboot-auth] .dv-auth-world-center { display: block; padding: 0; }
 [data-reboot-auth] .dv-auth-eyebrow { color: var(--gc-muted); }
 [data-reboot-auth] .dv-auth-world h1 { font-size: clamp(1.65rem,3vw,2.25rem); letter-spacing: -.045em; line-height: 1.35; }
 [data-reboot-auth] .dv-auth-world h1 em { color: var(--gc-accent); background: none; }
