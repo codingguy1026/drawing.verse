@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Activity, Compass, Home, Images, Link2, Menu, Orbit, PenLine, Plus, Search, UserRound, X, LogOut } from "lucide-react";
-import DVSubpageFrame from "@/components/Common/DVSubpageFrame";
 import SearchBar from "@/components/Common/SearchBar";
 import ThemeToggle from "@/components/Common/ThemeToggle";
 import NotificationCenter from "@/components/Notifications/NotificationCenter";
@@ -66,7 +65,19 @@ export default function RebootShell({ children }: { children: ReactNode }) {
   }
 
   if (/^\/(login|signup|register|auth)(\/|$)/.test(pathname)) {
-    return <DVSubpageFrame>{children}</DVSubpageFrame>;
+    return (
+      <div className={`${styles.shell} ${styles.authShell}`} data-reboot-auth>
+        <header className={styles.authHeader}>
+          <Link href="/" className={styles.brand}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/branding/dverse-logo-mark.svg" alt="" />
+            <span>Drawing Verse</span>
+          </Link>
+          <ThemeToggle />
+        </header>
+        <div id="dv-main-content" tabIndex={-1} className={styles.authContent}>{children}</div>
+      </div>
+    );
   }
 
   const navigation = (mobile: boolean) => groups.map(group => (
