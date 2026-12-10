@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import NotificationPanel, { type NotificationItem } from "@/components/Notifications/NotificationPanel";
 import { supabase } from "@/lib/supabase/client";
 
-export default function NotificationCenter() {
+export default function NotificationCenter({ inline = false }: { inline?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,13 +41,14 @@ export default function NotificationCenter() {
   }, []);
 
   useEffect(() => {
+    if (inline) return;
     const nav = document.querySelector<HTMLElement>(".dv-nav-shell");
     setNavbar(nav);
 
     const searchLink = nav?.querySelector<HTMLElement>('a[aria-label="Search"]');
     const actions = searchLink?.parentElement?.parentElement as HTMLElement | null;
     setDesktopActions(actions ?? null);
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
     void loadNotifications();
@@ -99,7 +100,8 @@ export default function NotificationCenter() {
 
   return (
     <>
-      {desktopActions
+      {inline ? trigger : null}
+      {!inline && desktopActions
         ? createPortal(
             <div className="hidden lg:block" data-dv-notification-trigger>
               {trigger}
@@ -108,7 +110,7 @@ export default function NotificationCenter() {
           )
         : null}
 
-      {navbar
+      {!inline && navbar
         ? createPortal(
             <div className="absolute right-[64px] top-[14px] z-20 lg:hidden" data-dv-notification-mobile-trigger>
               {trigger}

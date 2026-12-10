@@ -23,7 +23,6 @@ import PageAnimatePresence from "@/components/Common/PageAnimatePresence";
 import { FramerMotionProvider } from "@/components/Providers/FramerMotionProvider";
 import AchievementToast from "@/components/Achievements/AchievementToast";
 import ProfileAchievementsMount from "@/components/Achievements/ProfileAchievementsMount";
-import NotificationCenter from "@/components/Notifications/NotificationCenter";
 import WeatherAtmosphereSync from "@/components/themes/WeatherAtmosphereSync";
 
 const inter = Inter({
@@ -69,7 +68,6 @@ export default function RootLayout({
         <FramerMotionProvider>
           <ThemeProvider>
             <WeatherAtmosphereSync />
-            <NotificationCenter />
             <AchievementToast />
 
             <Suspense fallback={null}>

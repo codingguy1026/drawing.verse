@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { pageTransitionVariants } from "@/lib/animations";
-import DVSubpageFrame from "@/components/Common/DVSubpageFrame";
+import RebootShell from "@/components/Reboot/RebootShell";
 
 export default function PageAnimatePresence({
   children,
@@ -23,7 +23,7 @@ export default function PageAnimatePresence({
       variants={pageTransitionVariants}
       className={`dv-site-shell min-h-screen w-full${isHome ? "" : " dv-subpage-theme"}`}
     >
-      <DVSubpageFrame>{children}</DVSubpageFrame>
+      <RebootShell>{children}</RebootShell>
     </motion.div>
   );
 }

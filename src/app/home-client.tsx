@@ -517,33 +517,9 @@ export default function HomeClient() {
 
   return (
     <main className={`mx-auto w-full max-w-[1320px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8 ${styles.page}`}>
-      <header className={styles.hero}>
-        <div className={styles.intro}>
-          <h1 className={styles.title}>
-            {config.heroTitle} <span>{config.heroHighlight}{config.heroSuffix}</span>
-          </h1>
-          <p className={styles.description}>{config.heroDesc}</p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <Link href="/universe" className={`${actionClass} ${styles.heroPrimary}`}>
-              <Compass size={16} aria-hidden="true" /> Universe 탐색
-            </Link>
-            <Link href="#home-feed" className={`${actionClass} ${styles.heroSecondary}`}>
-              <ScrollText size={16} aria-hidden="true" /> 게시글 보기
-            </Link>
-          </div>
-        </div>
-        {latestPost && (
-          <Link href={latestPost.href} className={styles.featured}>
-            <div className="min-w-0">
-              <p className={styles.featuredLabel}>가장 최근에 올라온 글</p>
-              <p className={styles.featuredTitle}>{latestPost.title}</p>
-              <p className={styles.featuredMeta}>
-                {universeNames.get(latestPost.universe) || latestPost.author}
-              </p>
-            </div>
-            <ArrowUpRight size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
-          </Link>
-        )}
+      <header className="mb-3">
+        <h1 className="text-2xl font-bold">홈</h1>
+        <p className={`mt-1 text-sm ${styles.muted}`}>관심사와 창작으로 연결되는 커뮤니티</p>
       </header>
 
       {user && !userLoading && !draft && (
@@ -782,6 +758,35 @@ export default function HomeClient() {
           )}
         </aside>
       </div>
+
+      <section aria-label="내 홈 소개" className={`${styles.hero} mt-6`}>
+        <div className={styles.intro}>
+          <h2 className={styles.title}>
+            {config.heroTitle} <span>{config.heroHighlight}{config.heroSuffix}</span>
+          </h2>
+          <p className={styles.description}>{config.heroDesc}</p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Link href="/universe" className={`${actionClass} ${styles.heroPrimary}`}>
+              <Compass size={16} aria-hidden="true" /> Universe 탐색
+            </Link>
+            <Link href="#home-feed" className={`${actionClass} ${styles.heroSecondary}`}>
+              <ScrollText size={16} aria-hidden="true" /> 게시글 보기
+            </Link>
+          </div>
+        </div>
+        {latestPost && (
+          <Link href={latestPost.href} className={styles.featured}>
+            <div className="min-w-0">
+              <p className={styles.featuredLabel}>가장 최근에 올라온 글</p>
+              <p className={styles.featuredTitle}>{latestPost.title}</p>
+              <p className={styles.featuredMeta}>
+                {universeNames.get(latestPost.universe) || latestPost.author}
+              </p>
+            </div>
+            <ArrowUpRight size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
+          </Link>
+        )}
+      </section>
 
       <nav aria-label="바로가기" className={styles.shortcuts}>
         <ul>
