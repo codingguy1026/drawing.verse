@@ -511,39 +511,17 @@ export default function HomeClient() {
     void reload.current?.();
   };
 
-  const latestPost = errors.posts ? undefined : posts[0];
   const notices = config.notices.filter((notice) => notice.trim());
   const tags = config.tags.filter((tag) => tag.trim());
 
   return (
     <main className={`mx-auto w-full max-w-[1320px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8 ${styles.page}`}>
-      <header className={styles.hero}>
-        <div className={styles.intro}>
-          <h1 className={styles.title}>
-            {config.heroTitle} <span>{config.heroHighlight}{config.heroSuffix}</span>
-          </h1>
-          <p className={styles.description}>{config.heroDesc}</p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <Link href="/universe" className={`${actionClass} ${styles.heroPrimary}`}>
-              <Compass size={16} aria-hidden="true" /> Universe 탐색
-            </Link>
-            <Link href="#home-feed" className={`${actionClass} ${styles.heroSecondary}`}>
-              <ScrollText size={16} aria-hidden="true" /> 게시글 보기
-            </Link>
-          </div>
+      <header className={styles.homeHeader}>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">홈</h1>
+          <p className={styles.muted}>관심사를 나누고 새로운 이야기를 발견하세요.</p>
         </div>
-        {latestPost && (
-          <Link href={latestPost.href} className={styles.featured}>
-            <div className="min-w-0">
-              <p className={styles.featuredLabel}>가장 최근에 올라온 글</p>
-              <p className={styles.featuredTitle}>{latestPost.title}</p>
-              <p className={styles.featuredMeta}>
-                {universeNames.get(latestPost.universe) || latestPost.author}
-              </p>
-            </div>
-            <ArrowUpRight size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
-          </Link>
-        )}
+        <Link href="/explore" className={secondaryAction}><Compass size={16} aria-hidden="true" /> 탐색</Link>
       </header>
 
       {user && !userLoading && !draft && (
@@ -780,6 +758,33 @@ export default function HomeClient() {
               )}
             </section>
           )}
+          <section className={styles.panel} aria-labelledby="home-intro-heading">
+            <div className={styles.panelHeading}><h2 id="home-intro-heading">내 홈 소개</h2></div>
+            <div className={styles.panelMessage}>
+              <p className="font-semibold">{config.heroTitle} {config.heroHighlight}{config.heroSuffix}</p>
+              <p className={`mt-2 ${styles.muted}`}>{config.heroDesc}</p>
+            </div>
+          </section>
+          <section aria-labelledby="home-activity-heading" className={`${styles.panel} ${styles.sideActivity}`}>
+            <div className={styles.panelHeading}>
+              <h2 id="home-activity-heading"><Radio size={19} aria-hidden="true" /> 드버스 활동</h2>
+            </div>
+            <div className={styles.activityBody}>
+              <dl className={styles.activityTotals}>
+                {([
+                  ["유니버스 게시글", counts.posts, "#home-feed"],
+                  ["공개 유니버스", counts.universes, "/universe"],
+                  ["갤러리 작품", counts.artworks, "/gallery"],
+                ] as const).map(([label, count, href]) => (
+                  <div key={label}>
+                    <dt><Link href={href}>{label}</Link></dt>
+                    <dd>{count === null ? "—" : formatCount.format(count)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className={styles.pulse}><VersePulse /></div>
+            </div>
+          </section>
         </aside>
       </div>
 
@@ -798,26 +803,6 @@ export default function HomeClient() {
         </ul>
       </nav>
 
-      <section aria-labelledby="home-activity-heading" className={`${styles.panel} ${styles.activity}`}>
-        <div className={styles.panelHeading}>
-          <h2 id="home-activity-heading"><Radio size={19} aria-hidden="true" /> 드버스 활동</h2>
-        </div>
-        <div className={styles.activityBody}>
-          <dl className={styles.activityTotals}>
-            {([
-              ["유니버스 게시글", counts.posts, "#home-feed"],
-              ["공개 유니버스", counts.universes, "/universe"],
-              ["갤러리 작품", counts.artworks, "/gallery"],
-            ] as const).map(([label, count, href]) => (
-              <div key={label}>
-                <dt><Link href={href}>{label}</Link></dt>
-                <dd>{count === null ? "—" : formatCount.format(count)}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className={styles.pulse}><VersePulse /></div>
-        </div>
-      </section>
     </main>
   );
 }

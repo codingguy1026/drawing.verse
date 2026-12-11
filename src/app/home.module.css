@@ -665,3 +665,12 @@
     flex-shrink: 0;
   }
 }
+
+/* Feed-first home: the main column precedes secondary content in DOM order. */
+.homeHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.homeHeader p { margin-top: .25rem; font-size: .875rem; }
+.sideActivity .activityBody { grid-template-columns: minmax(0, 1fr); }
+.sideActivity .activityTotals { grid-template-columns: minmax(0, 1fr); }
+.sideActivity .activityTotals div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .75rem; }
+.sideActivity .activityTotals div + div { border-inline-start: 0; border-top: 1px solid var(--gc-line); }
+.sideActivity .activityTotals dd { margin-top: 0; flex-shrink: 0; }
