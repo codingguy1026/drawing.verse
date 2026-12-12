@@ -671,24 +671,29 @@ export default function HomeClient() {
             <ul className={styles.rows}>
               {(isSaved ? ranked : ranked.slice(0, 7)).map((post) => (
                 <li key={post.id}>
-                  <Link href={post.href} className={styles.feedLink}>
-                    <div className="min-w-0">
-                      {feedNames?.get(post.universe) && (
-                        <p className={styles.place}>{feedNames.get(post.universe)}</p>
-                      )}
+                  <article className={styles.feedCard}>
+                    <header className={styles.feedIdentity}>
+                      <span className={styles.feedAvatar} aria-hidden="true">{Array.from(post.author.trim())[0] || "?"}</span>
+                      <div className={styles.feedIdentityText}>
+                        <p className={styles.feedAuthor}>{post.author}</p>
+                        <p className={styles.feedDetails}>
+                          <span>{feedNames?.get(post.universe) || post.universe}</span>
+                          {post.createdAt > 0 && <time dateTime={new Date(post.createdAt).toISOString()}>{formatDate.format(post.createdAt)}</time>}
+                        </p>
+                      </div>
+                    </header>
+                    <Link href={post.href} className={styles.feedBody}>
                       <h3>{post.title}</h3>
                       {post.excerpt && <p className={styles.postExcerpt}>{post.excerpt}</p>}
-                      <p className={styles.postByline}>
-                        {post.author}{post.createdAt > 0 && <> · <time dateTime={new Date(post.createdAt).toISOString()}>{formatDate.format(post.createdAt)}</time></>}
-                      </p>
-                    </div>
-                    <span className={styles.postCounts}>
-                      <span><Heart size={14} aria-hidden="true" /><span className="sr-only">좋아요 </span>{formatCount.format(post.likes)}</span>
-                      <span><MessageCircle size={14} aria-hidden="true" /><span className="sr-only">댓글 </span>{formatCount.format(post.comments)}</span>
-                    </span>
-                    <ArrowUpRight size={16} className={styles.feedArrow} aria-hidden="true" />
-                  </Link>
-                  {userId && <div className="flex justify-end px-4 pb-2"><button type="button" disabled={!!bookmarkBusy || bookmarkState?.owner !== userId || bookmarkState?.error || (!bookmarkIds.includes(String(post.id)) && bookmarkIds.length >= BOOKMARK_LIMIT)} aria-pressed={bookmarkIds.includes(String(post.id))} className={`${textLink} disabled:opacity-50`} onClick={() => void changeBookmarks(bookmarkIds.includes(String(post.id)) ? "delete" : "save", [String(post.id)])}><Bookmark size={16} fill={bookmarkIds.includes(String(post.id)) ? "currentColor" : "none"} aria-hidden="true" />{bookmarkIds.includes(String(post.id)) ? "저장 취소" : "저장"}</button></div>}
+                    </Link>
+                    <footer className={styles.feedActions}>
+                      <span className={styles.feedMetrics}>
+                        <span><Heart size={16} aria-hidden="true" /><span className="sr-only">좋아요 </span>{formatCount.format(post.likes)}</span>
+                        <Link href={post.href} className={styles.feedCommentLink}><MessageCircle size={16} aria-hidden="true" /><span className="sr-only">댓글 </span>{formatCount.format(post.comments)}</Link>
+                      </span>
+                      {userId && <button type="button" disabled={!!bookmarkBusy || bookmarkState?.owner !== userId || bookmarkState?.error || (!bookmarkIds.includes(String(post.id)) && bookmarkIds.length >= BOOKMARK_LIMIT)} aria-pressed={bookmarkIds.includes(String(post.id))} className={`${textLink} disabled:opacity-50`} onClick={() => void changeBookmarks(bookmarkIds.includes(String(post.id)) ? "delete" : "save", [String(post.id)])}><Bookmark size={16} fill={bookmarkIds.includes(String(post.id)) ? "currentColor" : "none"} aria-hidden="true" />{bookmarkIds.includes(String(post.id)) ? "저장 취소" : "저장"}</button>}
+                    </footer>
+                  </article>
                 </li>
               ))}
             </ul>

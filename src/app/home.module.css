@@ -674,3 +674,18 @@
 .sideActivity .activityTotals div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .75rem; }
 .sideActivity .activityTotals div + div { border-inline-start: 0; border-top: 1px solid var(--gc-line); }
 .sideActivity .activityTotals dd { margin-top: 0; flex-shrink: 0; }
+
+/* Home feed: identity, content and actions have independent layout regions. */
+.feedCard { display: grid; gap: .65rem; min-width: 0; padding: 1rem clamp(.9rem, 2.3cqi, 1.4rem); }
+.feedIdentity { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.feedAvatar { display: grid; flex: 0 0 2.25rem; height: 2.25rem; place-items: center; border: 1px solid var(--gc-line); border-radius: 50%; background: var(--gc-panel-muted); font-size: .9rem; font-weight: 700; }
+.feedIdentityText { min-width: 0; }
+.feedAuthor { font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+.feedDetails { display: flex; flex-wrap: wrap; gap: .2rem .65rem; color: var(--gc-muted); font-size: .75rem; overflow-wrap: anywhere; }
+.feedBody { display: block; min-width: 0; color: var(--gc-ink); border-radius: .25rem; }
+.feedBody h3 { font-size: 1rem; font-weight: 750; line-height: 1.45; overflow-wrap: anywhere; }
+.feedBody:hover h3 { text-decoration: underline; }
+.feedActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.feedMetrics { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; color: var(--gc-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.feedMetrics > span, .feedCommentLink { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; }
+.feedCommentLink:hover { text-decoration: underline; color: var(--gc-ink); }
