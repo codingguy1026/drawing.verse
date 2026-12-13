@@ -75,6 +75,8 @@ export default function UniverseWritePage() {
   const canSubmit =
     Boolean(user) &&
     canPost &&
+    !isLoadingUniverse &&
+    !loadError &&
     !isSubmitting &&
     Boolean(title.trim()) &&
     Boolean(content.trim());
@@ -255,7 +257,7 @@ export default function UniverseWritePage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!title.trim() || !content.trim() || !user || isSubmitting) return;
+    if (!canSubmit || !user) return;
 
     setSubmitError(null);
 
@@ -424,7 +426,7 @@ export default function UniverseWritePage() {
               </button>
             </section>
           ) : (
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-5xl">
               <header className="mb-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-violet-600 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300">
@@ -468,7 +470,8 @@ export default function UniverseWritePage() {
                 </div>
               )}
 
-              <section className="overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white/85 shadow-[0_30px_90px_rgba(15,23,42,.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] dark:shadow-[0_30px_90px_rgba(0,0,0,.25)]">
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
+              <section aria-label="게시글 작성" className="min-w-0 overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white/85 shadow-[0_30px_90px_rgba(15,23,42,.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] dark:shadow-[0_30px_90px_rgba(0,0,0,.25)]">
                 <div className="px-5 pb-4 pt-7 sm:px-8 sm:pt-9">
                   <label htmlFor="post-title" className="sr-only">
                     게시글 제목
@@ -533,7 +536,8 @@ export default function UniverseWritePage() {
                 </div>
               </section>
 
-              <section className="mt-5 rounded-[1.75rem] border border-slate-200/80 bg-white/70 p-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.025] sm:p-5">
+              <section aria-labelledby="attachment-heading" className="min-w-0 rounded-[1.75rem] border border-slate-200/80 bg-white/70 p-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.025] sm:p-5">
+                <h2 id="attachment-heading" className="mb-3 text-sm font-semibold">첨부파일</h2>
                 {imagePreview ? (
                   <div className="min-w-0 overflow-hidden rounded-[1.35rem] border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-white/5">
                     <img
@@ -560,7 +564,7 @@ export default function UniverseWritePage() {
                     </div>
                   </div>
                 ) : (
-                  <label className="group flex cursor-pointer flex-col items-stretch gap-4 rounded-[1.35rem] border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-white/15 dark:bg-white/[0.025] dark:hover:border-violet-500/40 dark:hover:bg-violet-500/5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <label className="group flex cursor-pointer flex-col items-stretch gap-4 rounded-[1.35rem] border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-white/15 dark:bg-white/[0.025] dark:hover:border-violet-500/40 dark:hover:bg-violet-500/5 sm:px-5">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-violet-500 shadow-sm dark:bg-white/10 dark:text-violet-300">
                         <ImageIcon className="h-5 w-5" />
@@ -584,6 +588,8 @@ export default function UniverseWritePage() {
                   </label>
                 )}
               </section>
+
+              </div>
 
               {submitError && (
                 <div className="mt-5 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-200">
