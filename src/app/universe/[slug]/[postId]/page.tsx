@@ -336,12 +336,14 @@ export default function PostDetail({ params }: PostDetailProps) {
 
     return (
         <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 dark:bg-[#050711] dark:text-white sm:px-6">
-            <div className="mx-auto w-full max-w-4xl min-w-0">
+            <div className={`mx-auto w-full min-w-0 ${relatedPosts.length > 0 ? "max-w-6xl" : "max-w-4xl"}`}>
                 <Link href={`/universe/${slug}`} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-slate-950 dark:text-slate-400 dark:hover:text-white">
                     <ArrowLeft className="h-4 w-4"/>Universe로 돌아가기
                 </Link>
 
-                <article className="mt-6 min-w-0 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
+                <div className={`mt-6 grid min-w-0 items-start gap-6 ${relatedPosts.length > 0 ? "xl:grid-cols-[minmax(0,1fr)_280px]" : ""}`}>
+                    <div className="min-w-0 space-y-6">
+                <article className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
                     <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                         <span className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold dark:border-white/10">{post.category || "전체"}</span>
                         <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4"/>{formatDate(post.created_at)}</span>
@@ -380,8 +382,8 @@ export default function PostDetail({ params }: PostDetailProps) {
                     </div>
                 </article>
 
-                <section id="comments" className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
-                    <div className="flex items-center justify-between gap-4"><h2 className="text-xl font-bold">댓글</h2><span className="text-sm text-slate-400">{comments.length}개</span></div>
+                <section id="comments" aria-labelledby="comments-heading" className="min-w-0 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
+                    <div className="flex items-center justify-between gap-4"><h2 id="comments-heading" className="text-xl font-bold">댓글</h2><span className="text-sm text-slate-400">{comments.length}개</span></div>
                     <form onSubmit={submitComment} className="mt-5 grid min-w-0 gap-3 md:grid-cols-[150px_minmax(0,1fr)_80px]">
                         <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/80">
                             {commentAuthor || "로그인 필요"}
@@ -419,12 +421,14 @@ export default function PostDetail({ params }: PostDetailProps) {
                     </div>
                 </section>
 
+                    </div>
                 {relatedPosts.length > 0 && (
-                    <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
-                        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">같은 Universe의 다른 글</h2><Link href={`/universe/${slug}`} className="text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">전체 보기</Link></div>
-                        <div className="mt-4 divide-y divide-slate-100 dark:divide-white/5">{relatedPosts.map((item) => <Link key={item.id} href={`/universe/${slug}/${item.public_id || item.id}`} className="block py-3 first:pt-0"><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-400">{item.category || "전체"} · {formatDate(item.created_at)}</p></Link>)}</div>
-                    </section>
+                    <aside aria-labelledby="related-posts-heading" className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
+                        <div className="flex items-center justify-between"><h2 id="related-posts-heading" className="min-w-0 text-lg font-bold">같은 Universe의 다른 글</h2><Link href={`/universe/${slug}`} className="text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white">전체 보기</Link></div>
+                        <div className="mt-4 divide-y divide-slate-100 dark:divide-white/5">{relatedPosts.map((item) => <Link key={item.id} href={`/universe/${slug}/${item.public_id || item.id}`} className="block py-3 first:pt-0"><p className="break-words font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-400">{item.category || "전체"} · {formatDate(item.created_at)}</p></Link>)}</div>
+                    </aside>
                 )}
+                </div>
             </div>
         </main>
     );
