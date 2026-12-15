@@ -411,11 +411,11 @@ function RecentPosts({ posts }: { posts: Post[] }) {
                         <span>{timeAgo(post.created_at)}</span>
                     </div>
 
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                    <h3 className="break-words text-lg font-black text-slate-900 dark:text-white">
                         {post.universe_slug ? <Link className="hover:underline" href={`/universe/${encodeURIComponent(post.universe_slug)}/${encodeURIComponent(post.id)}`}>{post.title || "제목 없는 게시글"}</Link> : post.title || "제목 없는 게시글"}
                     </h3>
 
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    <p className="mt-2 line-clamp-2 break-words text-sm leading-6 text-slate-600 dark:text-slate-300">
                         {post.content || "내용이 비어 있어요."}
                     </p>
 
@@ -654,50 +654,47 @@ export default async function UserDetailPage({ params }: PageProps) {
                     }}
                 />
 
-                <section data-ui="user-profile-stats" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <StatCard
-                        label="팔로워"
-                        value={compactNumber(profile.followers_count)}
-                        icon={Users}
-                    />
-                    <StatCard
-                        label="게시글"
-                        value={compactNumber(profile.posts_count ?? posts.length)}
-                        icon={PenLine}
-                    />
-                    <StatCard
-                        label="작품"
-                        value={compactNumber(profile.artworks_count ?? artworks.length)}
-                        icon={Palette}
-                    />
-                    <StatCard
-                        label="유니버스"
-                        value={compactNumber(profile.universes_count ?? universes.length)}
-                        icon={MoonStar}
-                    />
-                </section>
-
-
-                <section className="grid gap-6 lg:grid-cols-[0.75fr_1.25fr]">
-                    <div className="space-y-6">
-                        <section className="rounded-[1.75rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.06] p-5 backdrop-blur-xl">
-                            <h2 className="mb-4 flex items-center gap-2 text-xl font-black">
+                <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    <aside aria-label="프로필 정보" className="min-w-0 space-y-6">
+                        <section data-ui="user-profile-stats" aria-label="활동 통계" className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+                            <StatCard
+                                label="팔로워"
+                                value={compactNumber(profile.followers_count)}
+                                icon={Users}
+                            />
+                            <StatCard
+                                label="게시글"
+                                value={compactNumber(profile.posts_count ?? posts.length)}
+                                icon={PenLine}
+                            />
+                            <StatCard
+                                label="작품"
+                                value={compactNumber(profile.artworks_count ?? artworks.length)}
+                                icon={Palette}
+                            />
+                            <StatCard
+                                label="유니버스"
+                                value={compactNumber(profile.universes_count ?? universes.length)}
+                                icon={MoonStar}
+                            />
+                        </section>
+                        <section aria-labelledby="profile-about-heading" className="min-w-0 rounded-[1.75rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.06] p-5 backdrop-blur-xl">
+                            <h2 id="profile-about-heading" className="mb-4 flex items-center gap-2 text-xl font-black">
                                 <BookOpen size={20} /> 소개
                             </h2>
 
-                            <p className="leading-7 text-slate-600 dark:text-slate-300">
+                            <p className="break-words leading-7 text-slate-600 dark:text-slate-300">
                                 {profile.about ||
                                     profile.bio ||
                                     `${displayName}님의 소개가 아직 비어 있어요. 곧 멋진 창작 세계가 채워질 거예요.`}
                             </p>
                         </section>
+                    </aside>
 
-                    </div>
-
-                    <section className="rounded-[1.75rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.06] p-5 backdrop-blur-xl">
+                    <section aria-labelledby="profile-posts-heading" className="min-w-0 rounded-[1.75rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.06] p-5 backdrop-blur-xl">
                         <div className="mb-5 flex items-center justify-between">
-                            <h2 className="flex items-center gap-2 text-xl font-black">
-                                <Sparkles size={20} /> 최근 활동
+                            <h2 id="profile-posts-heading" className="flex items-center gap-2 text-xl font-black">
+                                <Sparkles size={20} /> 최근 게시글
                             </h2>
 
                             <Link
@@ -710,7 +707,7 @@ export default async function UserDetailPage({ params }: PageProps) {
 
                         <RecentPosts posts={posts} />
                     </section>
-                </section>
+                </div>
 
                 <section>
                     <div className="mb-4 flex items-center justify-between">
