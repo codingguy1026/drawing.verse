@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const sections = [
   { id: "recent-universes", title: "최근 올라온 세계관", description: "최근 생성된 세계관 3개를 표시" },
-  { id: "popular-universes", title: "인기 세계관", description: "주목받는 세계관을 소개할 영역" },
+  { id: "popular-universes", title: "인기 세계관", description: "구독자 수가 많은 공개 세계관 3개를 표시" },
   { id: "featured-creators", title: "추천 창작자", description: "새로운 창작자를 발견할 영역" },
 ];
 
@@ -47,15 +47,15 @@ export default function ExploreLayoutPreviewPage() {
                 <h2 className="text-lg font-semibold">{section.title}</h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{section.description}</p>
               </div>
-              {section.title === "최근 올라온 세계관" ? (
+              {section.id === "recent-universes" ? (
                 <RecentUniverseCards />
+              ) : section.id === "popular-universes" ? (
+                <RecentUniverseCards popular />
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-300 p-5 dark:border-slate-700">
                   <p className="text-sm font-medium">아직 준비 중인 영역입니다.</p>
                   <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                    {section.title === "인기 세계관"
-                      ? "인기 기준을 정한 뒤 실제 세계관 목록을 연결할 예정입니다."
-                      : "추천 기준을 정한 뒤 실제 창작자 목록을 연결할 예정입니다."}
+                    추천 기준을 정한 뒤 실제 창작자 목록을 연결할 예정입니다.
                   </p>
                 </div>
               )}
