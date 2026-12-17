@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import RecentUniverseCards from "../recent-universe-cards";
+import FeaturedCreatorCards from "../featured-creator-cards";
 
 export const metadata: Metadata = {
   title: "콘텐츠 탐색 레이아웃 | Drawing Verse",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 const sections = [
   { id: "recent-universes", title: "최근 올라온 세계관", description: "최근 생성된 세계관 3개를 표시" },
   { id: "popular-universes", title: "인기 세계관", description: "구독자 수가 많은 공개 세계관 3개를 표시" },
-  { id: "featured-creators", title: "추천 창작자", description: "새로운 창작자를 발견할 영역" },
+  { id: "featured-creators", title: "추천 창작자", description: "최근 공개 세계관을 만든 창작자 최대 3명" },
 ];
 
 export default function ExploreLayoutPreviewPage() {
@@ -52,12 +53,7 @@ export default function ExploreLayoutPreviewPage() {
               ) : section.id === "popular-universes" ? (
                 <RecentUniverseCards popular />
               ) : (
-                <div className="rounded-xl border border-dashed border-slate-300 p-5 dark:border-slate-700">
-                  <p className="text-sm font-medium">아직 준비 중인 영역입니다.</p>
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                    추천 기준을 정한 뒤 실제 창작자 목록을 연결할 예정입니다.
-                  </p>
-                </div>
+                <FeaturedCreatorCards />
               )}
             </section>
           ))}
