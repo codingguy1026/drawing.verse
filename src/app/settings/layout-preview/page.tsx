@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { createRequestSupabase } from "@/lib/supabase/request";
 
 const sections = [
   { id: "account", title: "계정 설정", rows: [
@@ -15,13 +16,21 @@ const sections = [
   ] },
 ] as const;
 
-export default function SettingsLayoutPreview() {
+export default async function SettingsLayoutPreview() {
+  const supabase = await createRequestSupabase();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const profileResult = user && !authError
+    ? await supabase.from("profiles").select("display_name,nickname,bio").eq("id", user.id).maybeSingle()
+    : null;
+  const profile = profileResult?.data;
+  const profileError = profileResult?.error;
+
   return (
     <main id="dv-main-content" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <header className="mb-6">
         <p className="text-xs text-[var(--gc-muted)]">DRAWING VERSE / LAYOUT LAB</p>
         <h1 className="mt-2 text-2xl font-bold">설정</h1>
-        <p className="mt-2 text-sm text-[var(--gc-muted)]">레이아웃 미리보기입니다. 실제 설정은 변경되지 않습니다.</p>
+        <p className="mt-2 text-sm text-[var(--gc-muted)]">계정 프로필을 확인할 수 있습니다. 다른 설정은 아직 연동되지 않았습니다.</p>
       </header>
       <div className="grid items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label="설정 항목" className="min-w-0 rounded-lg border border-[var(--gc-line)] p-3">
@@ -44,7 +53,25 @@ export default function SettingsLayoutPreview() {
                       <h3 className="break-words text-sm font-medium">{title}</h3>
                       <p className="mt-1 break-words text-sm text-[var(--gc-muted)]">{description}</p>
                     </div>
-                    <span className="shrink-0 text-xs text-[var(--gc-muted)]">연동 예정</span>
+                    {section.id === "account" && title === "프로필 정보" ? (
+                      <div className="w-full space-y-2">
+                        {authError && authError.name !== "AuthSessionMissingError" ? (
+                          <p role="alert" className="text-sm">로그인 상태를 확인하지 못했습니다. 새로고침해 주세요.</p>
+                        ) : !user ? (
+                          <Link href="/login" className="inline-flex min-h-11 items-center text-sm underline">로그인</Link>
+                        ) : profileError ? (
+                          <p role="alert" className="text-sm">프로필을 불러오지 못했습니다. 새로고침해 주세요.</p>
+                        ) : (
+                          <>
+                            <dl className="space-y-2 text-sm">
+                              <div><dt className="text-[var(--gc-muted)]">표시 이름</dt><dd className="break-words">{profile?.display_name || profile?.nickname || "미설정"}</dd></div>
+                              <div><dt className="text-[var(--gc-muted)]">자기소개</dt><dd className="whitespace-pre-wrap break-words">{profile?.bio || "미설정"}</dd></div>
+                            </dl>
+                            {profile ? <Link href={`/users/${user.id}/edit`} className="inline-flex min-h-11 items-center text-sm underline">프로필 편집</Link> : <p className="text-sm">등록된 프로필이 없습니다.</p>}
+                          </>
+                        )}
+                      </div>
+                    ) : <span className="shrink-0 text-xs text-[var(--gc-muted)]">연동 예정</span>}
                   </li>
                 ))}
               </ul>
