@@ -30,7 +30,7 @@ export default async function SettingsLayoutPreview() {
       <header className="mb-6">
         <p className="text-xs text-[var(--gc-muted)]">DRAWING VERSE / LAYOUT LAB</p>
         <h1 className="mt-2 text-2xl font-bold">설정</h1>
-        <p className="mt-2 text-sm text-[var(--gc-muted)]">계정 프로필을 확인할 수 있습니다. 다른 설정은 아직 연동되지 않았습니다.</p>
+        <p className="mt-2 text-sm text-[var(--gc-muted)]">계정 프로필과 로그인 정보를 확인할 수 있습니다. 다른 설정은 아직 연동되지 않았습니다.</p>
       </header>
       <div className="grid items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label="설정 항목" className="min-w-0 rounded-lg border border-[var(--gc-line)] p-3">
@@ -68,6 +68,22 @@ export default async function SettingsLayoutPreview() {
                               <div><dt className="text-[var(--gc-muted)]">자기소개</dt><dd className="whitespace-pre-wrap break-words">{profile?.bio || "미설정"}</dd></div>
                             </dl>
                             {profile ? <Link href={`/users/${user.id}/edit`} className="inline-flex min-h-11 items-center text-sm underline">프로필 편집</Link> : <p className="text-sm">등록된 프로필이 없습니다.</p>}
+                          </>
+                        )}
+                      </div>
+                    ) : section.id === "account" && title === "로그인 및 보안" ? (
+                      <div className="w-full space-y-2">
+                        {authError && authError.name !== "AuthSessionMissingError" ? (
+                          <p role="alert" className="text-sm">로그인 상태를 확인하지 못했습니다. 새로고침해 주세요.</p>
+                        ) : !user ? (
+                          <Link href="/login" className="inline-flex min-h-11 items-center text-sm underline">로그인</Link>
+                        ) : (
+                          <>
+                            <dl className="space-y-2 text-sm">
+                              <div><dt className="text-[var(--gc-muted)]">로그인 이메일</dt><dd className="break-all">{user.email || "등록된 이메일 없음"}</dd></div>
+                              <div><dt className="text-[var(--gc-muted)]">이메일 확인 상태</dt><dd>{!user.email ? "해당 없음" : user.email_confirmed_at ? "확인 완료" : "미확인"}</dd></div>
+                            </dl>
+                            <p className="text-xs text-[var(--gc-muted)]">비밀번호 변경 및 추가 보안 설정은 연동 예정입니다.</p>
                           </>
                         )}
                       </div>
