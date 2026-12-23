@@ -87,6 +87,17 @@ export default async function SettingsLayoutPreview() {
                           </>
                         )}
                       </div>
+                    ) : section.id === "notifications" && title === "활동 알림" ? (
+                      <fieldset className="w-full space-y-2" disabled aria-describedby="notification-preview-note">
+                        <legend className="sr-only">활동 알림 유형</legend>
+                        {["댓글 알림", "좋아요 알림", "구독 알림"].map(label => (
+                          <label key={label} className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-[var(--gc-line)] px-3 text-sm">
+                            <span>{label}</span>
+                            <input type="checkbox" className="h-5 w-5" />
+                          </label>
+                        ))}
+                        <p id="notification-preview-note" className="text-xs text-[var(--gc-muted)]">레이아웃 미리보기입니다. 현재 설정값을 표시하지 않으며 저장 기능은 아직 연동되지 않았습니다.</p>
+                      </fieldset>
                     ) : <span className="shrink-0 text-xs text-[var(--gc-muted)]">연동 예정</span>}
                   </li>
                 ))}
