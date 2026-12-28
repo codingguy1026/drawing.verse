@@ -98,6 +98,27 @@ export default async function SettingsLayoutPreview() {
                         ))}
                         <p id="notification-preview-note" className="text-xs text-[var(--gc-muted)]">레이아웃 미리보기입니다. 현재 설정값을 표시하지 않으며 저장 기능은 아직 연동되지 않았습니다.</p>
                       </fieldset>
+                    ) : section.id === "privacy" && title === "차단 관리" ? (
+                      <div className="w-full space-y-3" aria-labelledby="blocked-preview-heading">
+                        <h4 id="blocked-preview-heading" className="text-sm font-medium">차단한 사용자</h4>
+                        <p className="text-xs text-[var(--gc-muted)]">레이아웃 미리보기입니다. 실제 차단 목록은 아직 연결되지 않았습니다.</p>
+                        <div className="rounded-md border border-[var(--gc-line)] p-4 text-center">
+                          <p className="text-sm">차단 사용자 목록 표시 영역</p>
+                          <p className="mt-1 text-xs text-[var(--gc-muted)]">데이터 연동 후 차단한 계정을 확인할 수 있습니다.</p>
+                        </div>
+                        <details className="rounded-md border border-[var(--gc-line)] p-3 text-sm">
+                          <summary className="cursor-pointer">상태별 레이아웃 예시</summary>
+                          <div className="mt-3 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span>예시 사용자 (실제 계정 아님)</span>
+                              <button type="button" disabled className="rounded-md border border-[var(--gc-line)] px-3 py-2 opacity-50">차단 해제</button>
+                            </div>
+                            <p>불러오는 중: 차단 목록을 불러오는 중입니다.</p>
+                            <p>빈 목록: 차단한 사용자가 없습니다.</p>
+                            <p>오류: 목록을 불러오지 못했습니다.</p>
+                          </div>
+                        </details>
+                      </div>
                     ) : <span className="shrink-0 text-xs text-[var(--gc-muted)]">연동 예정</span>}
                   </li>
                 ))}
