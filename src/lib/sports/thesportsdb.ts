@@ -2,7 +2,7 @@ import type { Match, Sport } from "./types";
 import { parseMatches } from "./validate";
 
 type RawEvent = Record<string, unknown>;
-const API = "https://www.thesportsdb.com/api/v1/json/123";
+const API = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(process.env.THESPORTSDB_API_KEY?.trim() || "123")}`;
 const allowed = new Set<Sport>(["baseball", "football", "basketball", "volleyball", "other"]);
 const str = (value: unknown) => typeof value === "string" ? value.trim() : "";
 const score = (value: unknown) => {
@@ -45,8 +45,8 @@ function convert(event: RawEvent, sport: Sport, leagueId: string, league: string
   if (currentStatus === "final" && (homeScore === null || awayScore === null)) return null;
   return {
     id: `tsdb-${id}`, sport, leagueId, league,
-    home: { id: str(event.idHomeTeam) || `home-${id}`, name: home },
-    away: { id: str(event.idAwayTeam) || `away-${id}`, name: away },
+    home: { id: str(event.idHomeTeam) || `home-${id}`, name: home, ...( /^https:\/\//i.test(str(event.strHomeTeamBadge)) ? { logo: str(event.strHomeTeamBadge) } : {}) },
+    away: { id: str(event.idAwayTeam) || `away-${id}`, name: away, ...( /^https:\/\//i.test(str(event.strAwayTeamBadge)) ? { logo: str(event.strAwayTeamBadge) } : {}) },
     score: [homeScore ?? 0, awayScore ?? 0], status: currentStatus,
     startsAt, updatedAt: new Date().toISOString(), venue: str(event.strVenue) || undefined,
     state: null, events: [],
