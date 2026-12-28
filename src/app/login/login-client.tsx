@@ -30,6 +30,8 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [resendAfter, setResendAfter] = useState(0);
 
   const login = mode === "login";
   const recover = mode === "recover";
@@ -37,6 +39,7 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
   function changeMode(next: Mode) {
     if (busy) return;
     setMode(next);
+    setVerificationEmail("");
     setError("");
     setNotice("");
     setPassword("");
@@ -61,9 +64,32 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
     }
   }
 
+  async function resendVerification() {
+    if (busy || !verificationEmail) return;
+    if (Date.now() < resendAfter) {
+      setError("인증 메일은 60초 후 다시 요청할 수 있어요.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup", email: verificationEmail,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
+      });
+      if (resendError) throw resendError;
+      setResendAfter(Date.now() + 60000);
+      setNotice("인증 메일을 요청했어요. 받은편지함과 스팸함을 확인해 주세요.");
+    } catch {
+      setError("인증 메일을 다시 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally { setBusy(false); }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    setVerificationEmail("");
     setBusy(true);
     setError("");
     setNotice("");
@@ -97,7 +123,7 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
         const { data, error: authError } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { data: { username: nickname } },
+          options: { data: { username: nickname }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
         });
         if (authError) throw authError;
         setPassword("");
@@ -106,13 +132,18 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
           router.refresh();
         } else {
           setMode("login");
-          setNotice("가입 요청이 처리됐어요. 이메일 인증이 필요하다면 받은편지함을 확인해 주세요.");
+          setVerificationEmail(cleanEmail);
+          setResendAfter(Date.now() + 60000);
+          setNotice("가입 요청이 처리됐어요. 이메일 인증이 필요하다면 받은편지함과 스팸함을 확인해 주세요.");
         }
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
       if (recover) {
         setError("재설정 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } else if (login && ((typeof cause === "object" && cause !== null && "code" in cause && cause.code === "email_not_confirmed") || /email not confirmed/i.test(message))) {
+        setVerificationEmail(email.trim());
+        setError("이메일 인증이 아직 완료되지 않았어요. 인증 메일을 확인하거나 다시 보내 주세요.");
       } else if (login && /invalid login credentials|invalid credentials/i.test(message)) {
         setError("이메일 또는 비밀번호가 일치하지 않아요. 가입 방식을 확인하거나 비밀번호를 재설정해 보세요.");
       } else if (login) {
@@ -198,7 +229,7 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
                 </label>
               )}
               <label className="dv-auth-field-label" htmlFor="dv-auth-email">이메일
-                <div className="dv-auth-input-wrap"><Mail size={18} aria-hidden="true" /><input id="dv-auth-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} required disabled={busy} /></div>
+                <div className="dv-auth-input-wrap"><Mail size={18} aria-hidden="true" /><input id="dv-auth-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} maxLength={254} onChange={event => { setEmail(event.target.value); setVerificationEmail(""); }} required disabled={busy} /></div>
               </label>
               {!recover && (
                 <label className="dv-auth-field-label" htmlFor="dv-auth-password">비밀번호
@@ -210,6 +241,7 @@ export default function LoginClient({ initialMode = "login", nextPath = "/" }: {
               {login && <button type="button" className="dv-auth-forgot" onClick={() => changeMode("recover")}>비밀번호를 잊으셨나요?</button>}
               {error && <p className="dv-auth-status dv-auth-error" role="alert"><AlertCircle size={17} aria-hidden="true" /> {error}</p>}
               {notice && <p className="dv-auth-status dv-auth-success" role="status"><CheckCircle2 size={17} aria-hidden="true" /> {notice}</p>}
+              {login && verificationEmail && <button type="button" className="dv-auth-forgot" disabled={busy} onClick={resendVerification}>인증 메일 다시 보내기</button>}
               <button className="dv-auth-submit" type="submit" disabled={busy}>
                 <span>{busy ? "처리 중..." : recover ? "재설정 메일 보내기" : login ? "로그인하고 계속하기" : "Drawing Verse 시작하기"}</span><ArrowRight size={19} />
               </button>
