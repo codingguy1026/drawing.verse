@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
-import { createClient } from "@supabase/supabase-js";
-import { createServerClient } from "@supabase/ssr";
+import { createRequestSupabase } from "@/lib/supabase/request";
 import type { ElementType } from "react";
 import Image from "next/image";
 import FollowButton from "@/components/users/FollowButton";
@@ -83,43 +81,6 @@ type Universe = {
     description: string | null;
     subscriber_count?: number | null;
 };
-
-function getSupabaseAdmin() {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!url || !serviceRoleKey) {
-        throw new Error(
-            "Missing Supabase env vars: NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
-        );
-    }
-
-    return createClient(url, serviceRoleKey, {
-        auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-        },
-    });
-}
-
-async function getUserSupabase() {
-    const cookieStore = await cookies();
-
-    return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll() {
-                    // Server Component에서는 쿠키 쓰기 안 함
-                },
-            },
-        }
-    );
-}
 
 function cn(...classes: Array<string | false | null | undefined>) {
     return classes.filter(Boolean).join(" ");
@@ -550,10 +511,9 @@ function UniverseGrid({ universes }: { universes: Universe[] }) {
 export default async function UserDetailPage({ params }: PageProps) {
     const { id } = await params;
 
-    const supabase = getSupabaseAdmin();
-    const userSupabase = await getUserSupabase();
+    const userSupabase = await createRequestSupabase();
 
-    const { data: profileData, error: profileError } = await supabase
+    const { data: profileData, error: profileError } = await userSupabase
         .from("profiles")
         .select(
             "id,nickname,display_name,avatar_url,bio,about,created_at,followers_count,posts_count,artworks_count,universes_count"

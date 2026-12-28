@@ -1,11 +1,11 @@
 // src/app/api/auth/me/route.ts
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createRequestSupabase } from "@/lib/supabase/request";
 
 export async function GET() {
   try {
     // 🔥 여기도 await!
-    const supabase = await createServerSupabase();
+    const supabase = await createRequestSupabase();
 
     const {
       data: { user },
