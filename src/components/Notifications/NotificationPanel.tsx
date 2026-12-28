@@ -166,6 +166,9 @@ export default function NotificationPanel({
                 })
               )}
             </div>
+            <Link href="/notifications" onClick={onClose} className="block border-t border-slate-200/70 px-4 py-3 text-center text-sm font-semibold text-violet-600 hover:underline dark:border-white/10 dark:text-violet-300">
+              전체 알림 보기
+            </Link>
           </motion.aside>
         </>
       ) : null}
