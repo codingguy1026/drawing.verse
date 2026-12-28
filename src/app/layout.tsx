@@ -38,6 +38,18 @@ const noto = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
+  openGraph: {
+    type: "website",
+    siteName: "ProductOS",
+    title: "Built with ProductOS",
+    description: "AI-native product development platform",
+    images: [{ url: "https://productos.dev/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Built with ProductOS",
+    images: ["https://productos.dev/og-image.png"],
+  },
   title: "Drawing Verse",
   description: "Create your universe",
 };
@@ -84,6 +96,10 @@ export default function RootLayout({
           </ThemeProvider>
         </FramerMotionProvider>
         <Script src="/liquid-refraction.js" strategy="afterInteractive" />
+        <Script src="/productos-badge.js" strategy="afterInteractive" />
+        <Script src="/productos-canvas-height.js" strategy="afterInteractive" />
+        <Script src="/productos-error-overlay.js" strategy="afterInteractive" />
+        <Script src="/productos-screenshot.js" strategy="afterInteractive" />
       </body>
     </html>
   );
