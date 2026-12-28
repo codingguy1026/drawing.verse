@@ -7,6 +7,7 @@ import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
   Activity,
+  Bell,
   Home,
   Images,
   Link2,
@@ -41,6 +42,7 @@ const toolItems: FrameItem[] = [
   { label: "새 글", href: "/universe/write", icon: PenLine, accent: "#ff6b72" },
   { label: "새 Universe", href: "/universe/create", icon: Sparkles, accent: "#b89cff" },
   { label: "통합 검색", href: "/search", icon: Search, accent: "#8a67e8" },
+  { label: "알림", href: "/notifications", icon: Bell, accent: "#8a67e8" },
   { label: "내 프로필", href: "/me", icon: UserRound, accent: "#ff7a7a" },
 ];
 
@@ -75,6 +77,7 @@ function routeMeta(pathname: string) {
   if (pathname.startsWith("/profile/") || pathname.startsWith("/users/")) {
     return { eyebrow: "IDENTITY", title: "프로필", tone: "lavender" };
   }
+  if (pathname === "/notifications" || pathname.startsWith("/notifications/")) return { eyebrow: "NOTIFICATIONS", title: "알림", tone: "lavender" };
   if (pathname.startsWith("/search")) return { eyebrow: "DEEP SCAN", title: "Search", tone: "lavender" };
   if (
     pathname.startsWith("/login") ||
